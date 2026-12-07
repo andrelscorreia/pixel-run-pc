@@ -15,10 +15,6 @@ html,body{margin:0;height:100%;background:#0b0b14;overflow:hidden;font-family:sy
 body{display:flex;align-items:center;justify-content:center}
 #wrap{position:relative;width:100%;max-width:177.78vh;aspect-ratio:16/9;height:auto;margin:0 auto;background:#0b0b14}
 canvas{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;image-rendering:crisp-edges;outline:none;touch-action:none}
-#touch{display:none;position:absolute;left:0;bottom:0;width:100%;justify-content:space-between;padding:1.5%;opacity:.72;pointer-events:none;z-index:4}
-#touch .g{display:flex;gap:1.2vw;align-items:flex-end}
-#touch button{pointer-events:auto;width:11.5vw;max-width:72px;height:11.5vw;max-height:72px;padding:0;font-size:min(5vw,28px);font-weight:800;border:2px solid #fff6;border-radius:14px;background:#0f172a99;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
-#touch button:active{transform:scale(.94);background:#fde047cc;color:#111}
 .top-actions{position:absolute;right:1.5%;top:1.5%;display:flex;align-items:center;gap:8px;z-index:6}
 .top-btn{height:max(34px,4.5vw);max-height:46px;padding:0 12px;border:1px solid rgba(255,255,255,.35);border-radius:9px;background:rgba(10,14,26,.78);color:#f8fafc;font-size:clamp(11px,1.4vw,14px);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;backdrop-filter:blur(4px);transition:transform .14s ease,border-color .14s ease,background .14s ease}
 .top-btn:hover{border-color:#fde047;background:rgba(15,23,42,.95)}
@@ -55,31 +51,27 @@ body.cheia.gira #wrap{transform:rotate(90deg)}
 <div id="wrap">
   <canvas id="c" width="384" height="208" tabindex="0"></canvas>
   <div class="top-actions">
-    <button id="tv-open-btn" type="button" class="top-btn" title="Conectar controle SNES no celular (Tecla T)">Modo TV · Celular</button>
+    <button id="tv-open-btn" type="button" class="top-btn" title="Exibir QR Code do Controle SNES (Tecla T)">QR Controle</button>
     <button id="fs" type="button" class="top-btn" tabindex="-1" title="Tela cheia" aria-label="Tela cheia"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-  </div>
-  <div id="touch">
-    <div class="g"><button id="bl" aria-label="Esquerda">&#9664;</button><button id="br" aria-label="Direita">&#9654;</button></div>
-    <div class="g"><button id="bd" title="Montar ou descer">&#9660;</button><button id="bf" title="Fogo / Poder">Y</button><button id="ba" title="Pulo giratório / Saltar da montaria">A</button><button id="bj" title="Pular / Planar">B</button><button id="bsel" title="Soltar item reserva">&#9733;</button><button id="bp" title="Pausa">II</button><button id="bm" title="Som">&#9834;</button></div>
   </div>
 </div>
 
-<!-- Painel Modo TV (QR Code + Controle SNES no celular) -->
-<div id="tv-modal" class="tv-modal hidden" role="dialog" aria-modal="true" aria-labelledby="tv-title">
+<!-- Tela Inicial TV (QR Code exibido automaticamente ao abrir) -->
+<div id="tv-modal" class="tv-modal" role="dialog" aria-modal="true" aria-labelledby="tv-title">
   <div class="tv-card">
     <div class="tv-qr-panel">
       <div id="tv-qrcode"></div>
       <div id="tv-code-text" class="tv-code">----</div>
     </div>
     <div class="tv-info">
-      <h2 id="tv-title">Modo TV · Canto do Sossego</h2>
-      <p class="tv-sub">Aponte a câmera do celular para o QR Code ao lado para usar o controle clássico de Super Nintendo na tela do telefone.</p>
+      <h2 id="tv-title">Pixel Run · Canto do Sossego</h2>
+      <p class="tv-sub">Escaneie o QR Code com o celular para usar o controle de Super Nintendo na TV, ou jogue pelo teclado.</p>
       <div id="tv-status" class="tv-status">Gerando sala de conexão...</div>
       <div class="tv-controls-hint">
-        <strong>B</strong> Pular / Planar &nbsp;·&nbsp; <strong>A</strong> Pulo Giratório / Sair da Montaria &nbsp;·&nbsp; <strong>Y</strong> Bola de Fogo &nbsp;·&nbsp; <strong>X</strong> Montar / Descer &nbsp;·&nbsp; <strong>SELECT</strong> Soltar Item Reserva &nbsp;·&nbsp; <strong>START</strong> Iniciar / Pausar
+        <strong>B</strong> Pular / Planar &nbsp;·&nbsp; <strong>A</strong> Pulo Giratório / Sair da Montaria &nbsp;·&nbsp; <strong>Y</strong> Bola de Fogo &nbsp;·&nbsp; <strong>X</strong> Montar / Descer &nbsp;·&nbsp; <strong>SELECT</strong> Item Reserva &nbsp;·&nbsp; <strong>START</strong> Iniciar / Pausar
       </div>
       <div class="tv-actions">
-        <button id="tv-play-btn" type="button" class="tv-btn primary">Ir para o Jogo</button>
+        <button id="tv-play-btn" type="button" class="tv-btn primary">▶ Jogar Agora</button>
         <button id="tv-new-room-btn" type="button" class="tv-btn secondary">Novo Código</button>
         <button id="tv-copy-btn" type="button" class="tv-btn secondary">Copiar Link</button>
       </div>
@@ -108,7 +100,6 @@ let camX=0,maxX=0,frame=0,best=0,paused=false,muted=false,endT=0,overAge=0,newRe
 try{best=+localStorage.getItem('pixelrun_best')||0}catch(e){}
 
 const keys={};
-const touch={l:0,r:0,j:0,a:0,d:0,f:0};
 const remotePad={dx:0,dy:0,a:false,b:false,x:false,y:false,connected:false};
 
 /* ---------- som retro (Web Audio API) ---------- */
@@ -241,12 +232,12 @@ function mkPlayer(){
 }
 function inp(){
   return{
-    l:keys.ArrowLeft||keys.KeyA||touch.l||remotePad.dx<-0.35,
-    r:keys.ArrowRight||keys.KeyD||touch.r||remotePad.dx>0.35,
-    j:keys.ArrowUp||keys.KeyW||keys.Space||touch.j||remotePad.b,
-    a:keys.KeyC||keys.KeyZ||touch.a||remotePad.a,
-    d:keys.ArrowDown||keys.KeyS||touch.d||remotePad.x||remotePad.dy>0.55,
-    f:keys.KeyX||keys.KeyF||keys.ShiftLeft||keys.ShiftRight||touch.f||remotePad.y
+    l:keys.ArrowLeft||keys.KeyA||remotePad.dx<-0.35,
+    r:keys.ArrowRight||keys.KeyD||remotePad.dx>0.35,
+    j:keys.ArrowUp||keys.KeyW||keys.Space||remotePad.b,
+    a:keys.KeyC||keys.KeyZ||remotePad.a,
+    d:keys.ArrowDown||keys.KeyS||remotePad.x||remotePad.dy>0.55,
+    f:keys.KeyX||keys.KeyF||keys.ShiftLeft||keys.ShiftRight||remotePad.y
   };
 }
 function say(t){msg=t;msgT=150;}
@@ -596,7 +587,7 @@ function startGame(){
   const p=mkPlayer();p.x=3*TS+3;p.y=cols[3].g*TS-PH;players.push(p);
   state='play';paused=false;snd('start');
 }
-function toMenu(){state='menu';newWorld();camX=0;players=[];reserve=null;}
+function toMenu(){state='menu';newWorld();camX=0;players=[];reserve=null;openTvModal();}
 function endGame(){
   state='over';overAge=0;
   const t=total();
@@ -881,7 +872,7 @@ function renderQr(url){
 function resetRemotePad(){
   remotePad.dx=0;remotePad.dy=0;remotePad.a=false;remotePad.b=false;remotePad.x=false;remotePad.y=false;remotePad.connected=false;
   tvOpenBtn.classList.remove('tv-ready');
-  tvOpenBtn.textContent='Modo TV · Celular';
+  tvOpenBtn.textContent='QR Controle';
   tvStatusEl.classList.remove('connected');
 }
 function startTvHost(customCode){
@@ -907,7 +898,7 @@ function startTvHost(customCode){
       tvOpenBtn.classList.add('tv-ready');
       tvOpenBtn.textContent=`TV · Sala ${roomCode} ✓`;
       tvStatusEl.classList.add('connected');
-      tvStatusEl.textContent='Controle SNES conectado! Aperte START no celular ou clique em Ir para o Jogo.';
+      tvStatusEl.textContent='Controle SNES conectado! Aperte START no celular ou clique em Jogar Agora.';
       try{c.send({type:'connected',game:'PIXEL RUN',room:roomCode});}catch(_){}
     });
     c.on('data',m=>{
@@ -946,14 +937,20 @@ function startTvHost(customCode){
 function openTvModal(){
   if(!peer)startTvHost();
   if(state==='play')paused=true;
+  tvPlayBtn.textContent=state==='play'?'Continuar Jogo':'▶ Jogar Agora';
   tvModal.classList.remove('hidden');
 }
 function closeTvModal(){
   tvModal.classList.add('hidden');
   cv.focus();
 }
+function playFromLobby(){
+  closeTvModal();
+  if(state==='menu'||(state==='over'&&overAge>30))startGame();
+  else if(state==='play')paused=false;
+}
 tvOpenBtn.addEventListener('click',()=>{audio();openTvModal();});
-tvPlayBtn.addEventListener('click',()=>{audio();closeTvModal();});
+tvPlayBtn.addEventListener('click',()=>{audio();playFromLobby();});
 tvNewRoomBtn.addEventListener('click',()=>{audio();startTvHost(genRoomCode());});
 tvCopyBtn.addEventListener('click',()=>{
   const url=getControlUrl(roomCode);
@@ -961,12 +958,11 @@ tvCopyBtn.addEventListener('click',()=>{
     navigator.clipboard.writeText(url).then(()=>{tvCopyBtn.textContent='Copiado!';setTimeout(()=>tvCopyBtn.textContent='Copiar Link',1800);}).catch(()=>{});
   }
 });
-tvModal.addEventListener('click',e=>{if(e.target===tvModal)closeTvModal();});
+tvModal.addEventListener('click',e=>{if(e.target===tvModal)playFromLobby();});
 
-/* ---------- entrada teclado & toque ---------- */
+/* ---------- entrada teclado ---------- */
 cv.addEventListener('pointerdown',e=>{
   audio();window.focus();cv.focus();
-  // Clique direto na caixinha de item reserva no canvas
   const rect=cv.getBoundingClientRect();
   const cx=(e.clientX-rect.left)/rect.width*W,cy=(e.clientY-rect.top)/rect.height*H;
   if(state==='play'&&reserve&&cx>=W/2-14&&cx<=W/2+14&&cy<=28){dropReserve();return;}
@@ -986,7 +982,8 @@ addEventListener('keydown',e=>{
     return;
   }
   if(!tvModal.classList.contains('hidden')){
-    if(e.code==='Escape')closeTvModal();
+    if(e.code==='Enter'||e.code==='Space'){playFromLobby();return;}
+    if(e.code==='Escape'){closeTvModal();return;}
     return;
   }
   if(e.code==='KeyR'||e.code==='Tab')dropReserve();
@@ -998,23 +995,11 @@ addEventListener('keydown',e=>{
   }else if(e.code==='KeyP'||e.code==='Escape')paused=!paused;
 });
 addEventListener('keyup',e=>{keys[e.code]=false;});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in touch)touch[k]=0;if(state==='play'&&tvModal.classList.contains('hidden'))paused=true;});
-
-if('ontouchstart' in window||navigator.maxTouchPoints>0)document.getElementById('touch').style.display='flex';
-function bindBtn(id,k){
-  const b=document.getElementById(id);
-  const on=e=>{e.preventDefault();audio();touch[k]=1;};
-  const off=e=>{e.preventDefault();touch[k]=0;};
-  b.addEventListener('pointerdown',on);
-  ['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off));
-}
-bindBtn('bl','l');bindBtn('br','r');bindBtn('bj','j');bindBtn('ba','a');bindBtn('bd','d');bindBtn('bf','f');
-document.getElementById('bsel').addEventListener('click',e=>{e.preventDefault();audio();dropReserve();});
-document.getElementById('bp').addEventListener('click',()=>{if(state==='play')paused=!paused;});
-document.getElementById('bm').addEventListener('click',()=>{muted=!muted;});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='play'&&tvModal.classList.contains('hidden'))paused=true;});
 
 /* ---------- laço principal (60 quadros/s fixos) ---------- */
 newWorld();
+startTvHost();
 let last=0,acc=0;
 function loop(t){
   requestAnimationFrame(loop);
