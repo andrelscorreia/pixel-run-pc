@@ -92,6 +92,7 @@ let rnd=mulberry(1);
 const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
 
 /* ---------- estado do jogo ---------- */
+const isPreviewMode=new URLSearchParams(window.location.search).get('preview')==='1';
 let mount=null,items=[],shots=[],plats=[],popups=[],starCoins=[];
 let nextMount=42,nextStyleTrigger=85,nextStarCoin=28,styleCycle=0;
 let msg='',msgT=0,reserve=null,starCoinCount=0,quakeFlash=0;
@@ -797,14 +798,29 @@ function render(){
   ctx.restore();
 
   if(state==='menu'){
-    ctx.fillStyle='rgba(0,0,0,.38)';ctx.fillRect(0,0,W,H);
-    txt('PIXEL RUN',W/2,54,'#fde047','center',30);
-    txt('Canto do Sossego',W/2,71,'#e2e8f0','center',9);
-    btn(112,92,160,26,'JOGAR [ENTER]');
-    txt('B/Espaço: Pular | A/C: Girar ou Sair da Montaria',W/2,140,'#fff','center',7);
-    txt('Y/X: Fogo | \u2193/S: Montar/Descer | R: Item Reserva | T: Modo TV',W/2,155,'#ddd','center',7);
-    txt('Recorde: '+pad(best),W/2,182,'#fde68a','center',9);
-    if(remotePad.connected)txt('Controle SNES conectado!',W/2,197,'#4ade80','center',8);
+    // Heroi demonstrativo correndo na montaria estilizada no fundo da previa
+    const demoCol=cols[Math.floor((camX+96)/TS)];
+    const gy=(demoCol&&demoCol.g<99?demoCol.g:10)*TS;
+    const bounce=Math.abs(Math.sin(frame*.14))*10;
+    const demoStyle=['normal','wings','fire','gold'][Math.floor(frame/120)%4];
+    const hx0=96,hy0=gy-PH-6-bounce;
+    ctx.fillStyle='#222';ctx.fillRect(hx0+1,hy0+11,3,3);ctx.fillRect(hx0+6,hy0+11,3,3);
+    ctx.fillStyle='#ef4444';ctx.fillRect(hx0+1,hy0+7,8,4);ctx.fillStyle='#7f1d1d';ctx.fillRect(hx0+2,hy0+9,6,3);
+    ctx.fillStyle='#ffd1a0';ctx.fillRect(hx0+1,hy0+3,8,5);
+    ctx.fillStyle='#ef4444';ctx.fillRect(hx0+1,hy0,8,3);ctx.fillRect(hx0+4,hy0+2,6,2);
+    ctx.fillStyle='#111';ctx.fillRect(hx0+6,hy0+4,1,2);
+    drawMount(hx0-1,hy0+6,1,demoStyle);
+
+    ctx.fillStyle='rgba(0,0,0,.34)';ctx.fillRect(0,0,W,H);
+    txt('PIXEL RUN',W/2,isPreviewMode?74:54,'#fde047','center',30);
+    txt('Canto do Sossego · Modo TV SNES',W/2,isPreviewMode?93:71,'#e2e8f0','center',9);
+    if(!isPreviewMode){
+      btn(112,92,160,26,'JOGAR [ENTER]');
+      txt('B/Espaço: Pular | A/C: Girar ou Sair da Montaria',W/2,140,'#fff','center',7);
+      txt('Y/X: Fogo | \u2193/S: Montar/Descer | R: Item Reserva | T: Modo TV',W/2,155,'#ddd','center',7);
+      txt('Recorde: '+pad(best),W/2,182,'#fde68a','center',9);
+      if(remotePad.connected)txt('Controle SNES conectado!',W/2,197,'#4ade80','center',8);
+    }
     return;
   }
 
@@ -999,7 +1015,13 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(state==='play'
 
 /* ---------- laço principal (60 quadros/s fixos) ---------- */
 newWorld();
-startTvHost();
+if(isPreviewMode){
+  tvModal.classList.add('hidden');
+  const topActions=document.querySelector('.top-actions');
+  if(topActions)topActions.style.display='none';
+}else{
+  startTvHost();
+}
 let last=0,acc=0;
 function loop(t){
   requestAnimationFrame(loop);
