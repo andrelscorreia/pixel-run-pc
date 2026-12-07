@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Controle SNES · Pixel Run — Canto do Sossego</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+    <style>
+      :root {
+        --shell-light: #d3d5da;
+        --shell-mid: #b6b9c2;
+        --shell-dark: #8e929d;
+        --dpad-black: #1b1e26;
+        --gold-circle: #7c694a;
+        --gold-ring: #b09362;
+        --lilac: #b59ee6;
+        --lilac-pressed: #9b7ee0;
+        --purple: #6b21a8;
+        --purple-pressed: #581c87;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #111827;
+        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        color: #f8fafc;
+        touch-action: none;
+      }
+
+      .page-wrap {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: env(safe-area-inset-top, 8px) env(safe-area-inset-right, 12px)
+          env(safe-area-inset-bottom, 10px) env(safe-area-inset-left, 12px);
+        gap: 8px;
+      }
+
+      /* Faixa superior com status da TV */
+      .player-banner {
+        width: 100%;
+        max-width: 780px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: #1e293b;
+        border: 2px solid #334155;
+        border-radius: 12px;
+        padding: 8px 16px;
+        min-height: 44px;
+      }
+
+      .player-banner.connected {
+        background: #064e3b;
+        border-color: #34d399;
+      }
+
+      .player-identity {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: clamp(20px, 3.6vw, 26px);
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        color: #ffffff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .banner-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .room-label {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 13px;
+        font-weight: 700;
+        color: #cbd5e1;
+        white-space: nowrap;
+      }
+
+      .manual-toggle-btn {
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #f8fafc;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      /* Corpo Clássico do Controle SNES */
+      .snes-stage {
+        flex: 1;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+      }
+
+      .snes-body {
+        position: relative;
+        width: min(94vw, 760px);
+        height: min(68vh, 330px);
+        min-height: 240px;
+        background: linear-gradient(180deg, #e2e4e8 0%, var(--shell-light) 48%, #b9bcc4 100%);
+        border-radius: 150px 150px 145px 145px / 145px 145px 145px 145px;
+        box-shadow:
+          0 18px 40px rgba(0, 0, 0, 0.55),
+          inset 0 4px 6px rgba(255, 255, 255, 0.85),
+          inset 0 -8px 14px rgba(0, 0, 0, 0.22);
+        border: 3px solid #9ca3af;
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr 1.15fr;
+        align-items: center;
+        padding: 16px 26px;
+      }
+
+      /* Área Esquerda: D-Pad em Cruz Preto */
+      .left-pad-zone {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .dpad-well {
+        position: relative;
+        width: clamp(134px, 22vw, 174px);
+        height: clamp(134px, 22vw, 174px);
+        border-radius: 50%;
+        background: radial-gradient(circle, #a8acb6 0%, #c4c7cf 72%, #9a9ea8 100%);
+        box-shadow:
+          inset 0 4px 8px rgba(0, 0, 0, 0.28),
+          0 2px 3px rgba(255, 255, 255, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+      }
+
+      .dpad-cross {
+        position: relative;
+        width: 78%;
+        height: 78%;
+        pointer-events: none;
+      }
+
+      .dpad-arm-v,
+      .dpad-arm-h {
+        position: absolute;
+        background: linear-gradient(180deg, #2b303c 0%, var(--dpad-black) 100%);
+        border-radius: 6px;
+        box-shadow:
+          0 4px 8px rgba(0, 0, 0, 0.5),
+          inset 0 2px 2px rgba(255, 255, 255, 0.14);
+      }
+
+      .dpad-arm-v {
+        left: 33%;
+        top: 0;
+        width: 34%;
+        height: 100%;
+      }
+
+      .dpad-arm-h {
+        top: 33%;
+        left: 0;
+        width: 100%;
+        height: 34%;
+      }
+
+      .dpad-center-dimple {
+        position: absolute;
+        left: 36%;
+        top: 36%;
+        width: 28%;
+        height: 28%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 40% 35%, #111318, #242933);
+        box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.7);
+        z-index: 2;
+      }
+
+      .dpad-arrow {
+        position: absolute;
+        z-index: 3;
+        width: 0;
+        height: 0;
+        opacity: 0.45;
+        transition: opacity 0.06s ease;
+      }
+      .dpad-arrow.active {
+        opacity: 1;
+      }
+      .dpad-arrow.up {
+        top: 7%;
+        left: 50%;
+        transform: translateX(-50%);
+        border-left: 8px solid transparent;
+        border-right: 8px solid transparent;
+        border-bottom: 11px solid #94a3b8;
+      }
+      .dpad-arrow.down {
+        bottom: 7%;
+        left: 50%;
+        transform: translateX(-50%);
+        border-left: 8px solid transparent;
+        border-right: 8px solid transparent;
+        border-top: 11px solid #94a3b8;
+      }
+      .dpad-arrow.left {
+        left: 7%;
+        top: 50%;
+        transform: translateY(-50%);
+        border-top: 8px solid transparent;
+        border-bottom: 8px solid transparent;
+        border-right: 11px solid #94a3b8;
+      }
+      .dpad-arrow.right {
+        right: 7%;
+        top: 50%;
+        transform: translateY(-50%);
+        border-top: 8px solid transparent;
+        border-bottom: 8px solid transparent;
+        border-left: 11px solid #94a3b8;
+      }
+
+      /* Área Central: Canto do Sossego + SELECT e START inclinados */
+      .center-zone {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+      }
+
+      .snes-brand {
+        text-align: center;
+        color: #374151;
+      }
+
+      .snes-brand-title {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: clamp(16px, 2.5vw, 22px);
+        font-weight: 900;
+        letter-spacing: 0.06em;
+        font-style: italic;
+        line-height: 1.05;
+        white-space: nowrap;
+      }
+
+      .snes-brand-sub {
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        color: #6b7280;
+        margin-top: 2px;
+      }
+
+      .select-start-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+      }
+
+      .pill-btn-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .pill-btn {
+        width: clamp(44px, 7vw, 56px);
+        height: 18px;
+        border-radius: 9px;
+        border: none;
+        background: linear-gradient(180deg, #4b5563 0%, #27272a 100%);
+        box-shadow:
+          0 4px 6px rgba(0, 0, 0, 0.4),
+          inset 0 2px 2px rgba(255, 255, 255, 0.25);
+        transform: rotate(-28deg);
+        cursor: pointer;
+        touch-action: none;
+      }
+
+      .pill-btn:active,
+      .pill-btn.pressed {
+        transform: rotate(-28deg) translateY(2px);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+      }
+
+      .pill-label {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #4b5563;
+        margin-top: 4px;
+      }
+
+      /* Área Direita: Círculo Marrom/Dourado + Losango Y/X/B/A */
+      .right-pad-zone {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .face-circle {
+        position: relative;
+        width: clamp(148px, 24vw, 190px);
+        height: clamp(148px, 24vw, 190px);
+        border-radius: 50%;
+        background: radial-gradient(circle at 38% 35%, #8f7b58 0%, var(--gold-circle) 68%, #574934 100%);
+        border: 4px solid var(--gold-ring);
+        box-shadow:
+          inset 0 5px 10px rgba(0, 0, 0, 0.38),
+          0 4px 8px rgba(255, 255, 255, 0.55);
+      }
+
+      .oval-pod {
+        position: absolute;
+        width: 48%;
+        height: 86%;
+        border-radius: 999px;
+        background: rgba(215, 210, 198, 0.22);
+        border: 1.5px solid rgba(255, 248, 225, 0.22);
+        transform: rotate(45deg);
+        pointer-events: none;
+      }
+
+      .oval-pod.yx {
+        top: -2%;
+        left: 11%;
+      }
+      .oval-pod.ba {
+        top: 16%;
+        left: 41%;
+      }
+
+      .abxy-btn {
+        position: absolute;
+        width: clamp(44px, 7.2vw, 56px);
+        height: clamp(44px, 7.2vw, 56px);
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.25);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        cursor: pointer;
+        touch-action: none;
+        box-shadow:
+          0 5px 10px rgba(0, 0, 0, 0.45),
+          inset 0 3px 4px rgba(255, 255, 255, 0.35);
+        transition: transform 0.06s ease, box-shadow 0.06s ease;
+      }
+
+      .abxy-btn.pressed {
+        transform: translateY(3px) scale(0.95);
+        box-shadow:
+          0 1px 3px rgba(0, 0, 0, 0.55),
+          inset 0 2px 5px rgba(0, 0, 0, 0.35);
+      }
+
+      .abxy-btn.lilac {
+        background: radial-gradient(circle at 35% 30%, #cbb9f5 0%, var(--lilac) 75%);
+        color: #2e1065;
+      }
+      .abxy-btn.lilac.pressed {
+        background: var(--lilac-pressed);
+      }
+
+      .abxy-btn.purple {
+        background: radial-gradient(circle at 35% 30%, #9333ea 0%, var(--purple) 78%);
+        color: #ffffff;
+      }
+      .abxy-btn.purple.pressed {
+        background: var(--purple-pressed);
+      }
+
+      .btn-letter {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: clamp(20px, 3vw, 24px);
+        font-weight: 900;
+        line-height: 1;
+      }
+
+      .btn-action {
+        font-size: 8.5px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        line-height: 1.05;
+        margin-top: 1px;
+        opacity: 0.92;
+      }
+
+      .btn-y {
+        left: 8%;
+        top: 34%;
+      }
+      .btn-x {
+        left: 35%;
+        top: 7%;
+      }
+      .btn-b {
+        left: 35%;
+        bottom: 7%;
+      }
+      .btn-a {
+        right: 8%;
+        top: 34%;
+      }
+
+      .legend-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 11px;
+        color: #94a3b8;
+      }
+
+      /* Conexão Manual */
+      .manual-modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(9, 15, 30, 0.88);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        z-index: 40;
+      }
+      .manual-modal.hidden {
+        display: none;
+      }
+
+      .manual-card {
+        width: 100%;
+        max-width: 360px;
+        background: #1e293b;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 16px;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .manual-title {
+        font-family: 'Barlow Condensed', sans-serif;
+        font-size: 26px;
+        font-weight: 800;
+        margin-bottom: 6px;
+      }
+
+      .manual-desc {
+        font-size: 13px;
+        color: #cbd5e1;
+        margin-bottom: 14px;
+      }
+
+      .manual-input {
+        width: 100%;
+        padding: 12px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 26px;
+        font-weight: 700;
+        text-align: center;
+        letter-spacing: 0.25em;
+        border-radius: 10px;
+        border: 2px solid #475569;
+        background: #0f172a;
+        color: #facc15;
+        margin-bottom: 12px;
+      }
+
+      .manual-actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      .manual-btn {
+        flex: 1;
+        padding: 12px;
+        border-radius: 10px;
+        border: none;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .manual-btn.primary {
+        background: #22c55e;
+        color: #052e16;
+      }
+      .manual-btn.secondary {
+        background: #334155;
+        color: #f8fafc;
+      }
+
+      .rotate-hint {
+        display: none;
+        font-size: 12px;
+        color: #facc15;
+        text-align: center;
+      }
+      @media (orientation: portrait) and (max-width: 600px) {
+        .rotate-hint {
+          display: block;
+        }
+        .snes-body {
+          width: 96vw;
+          height: auto;
+          padding: 16px 10px;
+          border-radius: 36px;
+          grid-template-columns: 1fr 0.72fr 1fr;
+        }
+        .dpad-well {
+          width: 112px;
+          height: 112px;
+        }
+        .face-circle {
+          width: 120px;
+          height: 120px;
+        }
+        .abxy-btn {
+          width: 38px;
+          height: 38px;
+        }
+        .btn-action {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page-wrap">
+      <div id="player-banner" class="player-banner">
+        <div id="player-identity" class="player-identity">Conectando à TV...</div>
+        <div class="banner-right">
+          <span id="room-label" class="room-label">Sala ----</span>
+          <button id="open-manual-btn" type="button" class="manual-toggle-btn">Trocar Sala</button>
+        </div>
+      </div>
+
+      <div class="rotate-hint">Gire o celular na horizontal (landscape) para jogar com o controle SNES.</div>
+
+      <!-- Controle Clássico SNES · Canto do Sossego -->
+      <div class="snes-stage">
+        <div class="snes-body">
+          <div class="left-pad-zone">
+            <div id="dpad-zone" class="dpad-well" aria-label="Direcional">
+              <div class="dpad-cross">
+                <div class="dpad-arm-v"></div>
+                <div class="dpad-arm-h"></div>
+                <div class="dpad-center-dimple"></div>
+                <div id="arrow-up" class="dpad-arrow up"></div>
+                <div id="arrow-down" class="dpad-arrow down"></div>
+                <div id="arrow-left" class="dpad-arrow left"></div>
+                <div id="arrow-right" class="dpad-arrow right"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="center-zone">
+            <div class="snes-brand">
+              <div class="snes-brand-title">CANTO DO SOSSEGO</div>
+              <div class="snes-brand-sub">PIXEL RUN</div>
+            </div>
+            <div class="select-start-row">
+              <div class="pill-btn-wrap">
+                <button id="btn-select" type="button" class="pill-btn" aria-label="Select - Item Reserva"></button>
+                <span class="pill-label">SELECT</span>
+              </div>
+              <div class="pill-btn-wrap">
+                <button id="btn-start" type="button" class="pill-btn" aria-label="Start - Iniciar ou Pausar"></button>
+                <span class="pill-label">START</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="right-pad-zone">
+            <div class="face-circle">
+              <div class="oval-pod yx"></div>
+              <div class="oval-pod ba"></div>
+
+              <button id="btn-y" type="button" class="abxy-btn lilac btn-y" data-key="y">
+                <span class="btn-letter">Y</span>
+                <span class="btn-action">Fogo</span>
+              </button>
+
+              <button id="btn-x" type="button" class="abxy-btn lilac btn-x" data-key="x">
+                <span class="btn-letter">X</span>
+                <span class="btn-action">Montar</span>
+              </button>
+
+              <button id="btn-b" type="button" class="abxy-btn purple btn-b" data-key="b">
+                <span class="btn-letter">B</span>
+                <span class="btn-action">Pular</span>
+              </button>
+
+              <button id="btn-a" type="button" class="abxy-btn purple btn-a" data-key="a">
+                <span class="btn-letter">A</span>
+                <span class="btn-action">Girar</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend-bar">
+        <span><strong>B</strong>: Pular / Planar</span>
+        <span>·</span>
+        <span><strong>A</strong>: Pulo Giratório / Sair da Montaria</span>
+        <span>·</span>
+        <span><strong>Y</strong>: Bola de Fogo</span>
+        <span>·</span>
+        <span><strong>X</strong>: Montar / Descer</span>
+        <span>·</span>
+        <span><strong>SELECT</strong>: Item Reserva</span>
+        <span>·</span>
+        <span><strong>START</strong>: Iniciar / Pausar</span>
+      </div>
+    </div>
+
+    <div id="manual-modal" class="manual-modal hidden">
+      <div class="manual-card">
+        <h2 class="manual-title">Conectar ao Pixel Run</h2>
+        <p class="manual-desc">Digite o código numérico de 4 dígitos exibido na tela da TV ou PC.</p>
+        <input
+          id="manual-code-input"
+          class="manual-input"
+          type="tel"
+          inputmode="numeric"
+          maxlength="4"
+          placeholder="1234"
+        />
+        <div class="manual-actions">
+          <button id="manual-cancel-btn" type="button" class="manual-btn secondary">Fechar</button>
+          <button id="manual-connect-btn" type="button" class="manual-btn primary">Conectar</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const PEER_PREFIX = 'pixelrun-';
+
+        const bannerEl = document.getElementById('player-banner');
+        const identityEl = document.getElementById('player-identity');
+        const roomLabelEl = document.getElementById('room-label');
+        const manualModal = document.getElementById('manual-modal');
+        const manualInput = document.getElementById('manual-code-input');
+        const openManualBtn = document.getElementById('open-manual-btn');
+        const manualCancelBtn = document.getElementById('manual-cancel-btn');
+        const manualConnectBtn = document.getElementById('manual-connect-btn');
+
+        const dpadZone = document.getElementById('dpad-zone');
+        const arrowUp = document.getElementById('arrow-up');
+        const arrowDown = document.getElementById('arrow-down');
+        const arrowLeft = document.getElementById('arrow-left');
+        const arrowRight = document.getElementById('arrow-right');
+
+        const padState = {
+          dx: 0,
+          dy: 0,
+          a: false,
+          b: false,
+          x: false,
+          y: false,
+        };
+
+        let peer = null;
+        let conn = null;
+        let activeRoom = '';
+        let dpadPointerId = null;
+        let lastDirKey = '';
+
+        function vibrate(ms) {
+          if (navigator.vibrate) {
+            try {
+              navigator.vibrate(ms);
+            } catch (_) {}
+          }
+        }
+
+        function sendInputNow() {
+          if (conn && conn.open) {
+            conn.send({
+              type: 'input',
+              dx: padState.dx,
+              dy: padState.dy,
+              a: padState.a,
+              b: padState.b,
+              x: padState.x,
+              y: padState.y,
+            });
+          }
+        }
+
+        function sendMeta(action) {
+          if (conn && conn.open) {
+            conn.send({ type: 'meta', action });
+          }
+        }
+
+        setInterval(() => {
+          if (conn && conn.open && (padState.dx !== 0 || padState.dy !== 0 || padState.a || padState.b || padState.x || padState.y)) {
+            sendInputNow();
+          }
+        }, 45);
+
+        function updateDpadFromPoint(clientX, clientY) {
+          const rect = dpadZone.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const rx = (clientX - cx) / (rect.width / 2);
+          const ry = (clientY - cy) / (rect.height / 2);
+          const mag = Math.hypot(rx, ry);
+
+          if (mag < 0.22) {
+            padState.dx = 0;
+            padState.dy = 0;
+          } else {
+            const clamped = Math.min(1, mag);
+            padState.dx = Number(((rx / mag) * clamped).toFixed(2));
+            padState.dy = Number(((ry / mag) * clamped).toFixed(2));
+          }
+
+          const up = padState.dy < -0.35;
+          const down = padState.dy > 0.35;
+          const left = padState.dx < -0.35;
+          const right = padState.dx > 0.35;
+
+          arrowUp.classList.toggle('active', up);
+          arrowDown.classList.toggle('active', down);
+          arrowLeft.classList.toggle('active', left);
+          arrowRight.classList.toggle('active', right);
+
+          const dirKey = `${up ? 1 : 0}${down ? 1 : 0}${left ? 1 : 0}${right ? 1 : 0}`;
+          if (dirKey !== lastDirKey && dirKey !== '0000') {
+            vibrate(12);
+          }
+          lastDirKey = dirKey;
+          sendInputNow();
+        }
+
+        function resetDpad() {
+          dpadPointerId = null;
+          padState.dx = 0;
+          padState.dy = 0;
+          lastDirKey = '';
+          arrowUp.classList.remove('active');
+          arrowDown.classList.remove('active');
+          arrowLeft.classList.remove('active');
+          arrowRight.classList.remove('active');
+          sendInputNow();
+        }
+
+        dpadZone.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          dpadPointerId = e.pointerId;
+          dpadZone.setPointerCapture?.(e.pointerId);
+          updateDpadFromPoint(e.clientX, e.clientY);
+        });
+
+        dpadZone.addEventListener('pointermove', (e) => {
+          if (e.pointerId === dpadPointerId) {
+            e.preventDefault();
+            updateDpadFromPoint(e.clientX, e.clientY);
+          }
+        });
+
+        dpadZone.addEventListener('pointerup', (e) => {
+          if (e.pointerId === dpadPointerId) resetDpad();
+        });
+        dpadZone.addEventListener('pointercancel', (e) => {
+          if (e.pointerId === dpadPointerId) resetDpad();
+        });
+
+        document.querySelectorAll('.abxy-btn').forEach((btn) => {
+          const key = btn.dataset.key;
+          const activePointers = new Set();
+
+          btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            activePointers.add(e.pointerId);
+            btn.setPointerCapture?.(e.pointerId);
+            btn.classList.add('pressed');
+            if (!padState[key]) {
+              padState[key] = true;
+              vibrate(key === 'b' || key === 'a' ? 24 : 18);
+              sendInputNow();
+            }
+          });
+
+          const release = (e) => {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size === 0) {
+              btn.classList.remove('pressed');
+              if (padState[key]) {
+                padState[key] = false;
+                sendInputNow();
+              }
+            }
+          };
+
+          btn.addEventListener('pointerup', release);
+          btn.addEventListener('pointercancel', release);
+        });
+
+        const btnStart = document.getElementById('btn-start');
+        const btnSelect = document.getElementById('btn-select');
+
+        btnStart.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          btnStart.classList.add('pressed');
+          vibrate(24);
+          sendMeta('start');
+        });
+        btnStart.addEventListener('pointerup', () => btnStart.classList.remove('pressed'));
+        btnStart.addEventListener('pointercancel', () => btnStart.classList.remove('pressed'));
+
+        btnSelect.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          btnSelect.classList.add('pressed');
+          vibrate(18);
+          sendMeta('select');
+        });
+        btnSelect.addEventListener('pointerup', () => btnSelect.classList.remove('pressed'));
+        btnSelect.addEventListener('pointercancel', () => btnSelect.classList.remove('pressed'));
+
+        function connectToRoom(code) {
+          const clean = String(code || '').replace(/\D/g, '').slice(0, 4);
+          if (clean.length !== 4) {
+            manualModal.classList.remove('hidden');
+            identityEl.textContent = 'Informe o código da sala (4 dígitos)';
+            return;
+          }
+
+          activeRoom = clean;
+          roomLabelEl.textContent = `Sala ${clean}`;
+          bannerEl.classList.remove('connected');
+          identityEl.textContent = `Conectando à sala ${clean}...`;
+          manualModal.classList.add('hidden');
+
+          if (peer) {
+            try {
+              peer.destroy();
+            } catch (_) {}
+          }
+
+          peer = new window.Peer(undefined, {
+            config: {
+              iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' },
+              ],
+            },
+          });
+
+          peer.on('open', () => {
+            conn = peer.connect(`${PEER_PREFIX}${clean}`, { reliable: false });
+
+            conn.on('open', () => {
+              bannerEl.classList.add('connected');
+              identityEl.textContent = 'Conectado · Pixel Run pronto! Aperte START';
+              vibrate([20, 40, 20]);
+            });
+
+            conn.on('data', (msg) => {
+              if (!msg || typeof msg !== 'object') return;
+              if (msg.type === 'connected') {
+                bannerEl.classList.add('connected');
+                identityEl.textContent = 'Conectado · Pixel Run pronto! Aperte START';
+              }
+            });
+
+            conn.on('close', () => {
+              bannerEl.classList.remove('connected');
+              identityEl.textContent = 'Conexão encerrada. Toque em Trocar Sala.';
+            });
+
+            conn.on('error', () => {
+              bannerEl.classList.remove('connected');
+              identityEl.textContent = `Não foi possível conectar à sala ${clean}`;
+            });
+          });
+
+          peer.on('error', () => {
+            bannerEl.classList.remove('connected');
+            identityEl.textContent = `Sala ${clean} não encontrada. Verifique o código.`;
+          });
+        }
+
+        openManualBtn.addEventListener('click', () => {
+          manualInput.value = activeRoom;
+          manualModal.classList.remove('hidden');
+          manualInput.focus();
+        });
+        manualCancelBtn.addEventListener('click', () => {
+          manualModal.classList.add('hidden');
+        });
+        manualConnectBtn.addEventListener('click', () => {
+          connectToRoom(manualInput.value);
+        });
+        manualInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') connectToRoom(manualInput.value);
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = params.get('sala');
+        if (urlRoom) {
+          connectToRoom(urlRoom);
+        } else {
+          identityEl.textContent = 'Digite o código da sala para conectar';
+          manualModal.classList.remove('hidden');
+        }
+      })();
+    </script>
+  </body>
+</html>
