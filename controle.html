@@ -177,6 +177,13 @@
         justify-content: center;
         touch-action: none;
       }
+      /* Área de toque expandida invisível ao redor do D-Pad (tolerância maior) */
+      .dpad-well::before {
+        content: '';
+        position: absolute;
+        inset: -22px;
+        border-radius: 50%;
+      }
 
       .dpad-cross {
         position: relative;
